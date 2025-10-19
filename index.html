@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Kartu Kolestrol</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .info {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .card {
+            width: 150px;
+            height: 200px;
+            background: white;
+            color: black;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+        .card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+        .card.selected {
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+        .card img {
+            width: 80px;
+            height: 80px;
+            border-radius: 5px;
+            object-fit: cover;
+            margin-bottom: 10px;
+        }
+        .card div {
+            font-weight: bold;
+        }
+        .buttons {
+            margin-top: 20px;
+        }
+        button {
+            background: #00b894;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 0 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #00cec9;
+        }
+        .score {
+            font-size: 1.5em;
+            margin: 20px 0;
+        }
+        .fact {
+            font-style: italic;
+            margin-top: 20px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .confetti {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd700;
+            border-radius: 50%;
+            animation: fall 3s linear infinite;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+        .correct {
+            animation: pulse 0.5s;
+            background-color: #55efc4 !important;
+        }
+        .wrong {
+            animation: shake 0.5s;
+            background-color: #ff7675 !important;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+    <h1>Game Kartu Kolestrol</h1>
+    <div class="info">
+        Menebak mana makanan sehat (rendah kolestrol) dan mana junk food (tinggi kolestrol)! Klik kartu untuk memilih, lalu tekan tombol menebak. Tujuan: Raih skor tinggi sebelum waktu habis!
+    </div>
+    <div class="score">Skor: <span id="score">0</span> | Level: <span id="level">1</span> | Waktu: <span id="time">30</span>s</div>
+    <div class="game-container" id="game-container"></div>
+    <div class="buttons">
+        <button onclick="guess('healthy')">Sehat</button>
+        <button onclick="guess('junk')">Junk Food</button>
+        <button onclick="resetGame()">Reset</button>
+    </div>
+    <div class="fact" id="fact">Fakta Kolestrol: Makanan seperti sayuran hijau membantu menurunkan kolestrol jahat!</div>
+    <div class="confetti" id="confetti"></div>
+
+    <script>
+        const foods = [
+            { name: 'Apel', type: 'healthy', img: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=80&h=80&fit=crop' },
+            { name: 'Burger', type: 'junk', img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=80&h=80&fit=crop' },
+            { name: 'Bayam', type: 'healthy', img: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=80&h=80&fit=crop' },
+            { name: 'Pizza', type: 'junk', img: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=80&h=80&fit=crop' },
+            { name: 'Wortel', type: 'healthy', img: 'https://images.unsplash.com/photo-1582515073490-39981397c445?w=80&h=80&fit=crop' },
+            { name: 'Donat', type: 'junk', img: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=80&h=80&fit=crop' },
+            { name: 'Salmon', type: 'healthy', img: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=80&h=80&fit=crop' },
+            { name: 'Kentang Goreng', type: 'junk', img: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=80&h=80&fit=crop' },
+            { name: 'Alpukat', type: 'healthy', img: 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=80&h=80&fit=crop' },
+            { name: 'Es Krim', type: 'junk', img: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=80&h=80&fit=crop' }
+        ];
+
+        const facts = [
+            "Kolestrol tinggi bisa meningkatkan risiko penyakit jantung. Pilih makanan sehat!",
+            "Makanan seperti kacang-kacangan membantu menurunkan kolestrol LDL.",
+            "Junk food sering tinggi lemak jenuh yang buruk untuk kesehatan jantung.",
+            "Sayuran hijau adalah teman baik untuk menjaga kolestrol tetap rendah."
+        ];
+
+        let score = 0;
+        let level = 1;
+        let time = 30;
+        let timer;
+        let currentCard;
+        let selectedCard;
+
+        function initGame() {
+            const container = document.getElementById('game-container');
+            container.innerHTML = '';
+            const shuffled = foods.sort(() => 0.5 - Math.random());
+            shuffled.slice(0, 4 + level).forEach(food => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <img src="${food.img}" alt="${food.name}">
+                    <div>${food.name}</div>
+                `;
+                card.addEventListener('click', () => selectCard(card, food));
+                container.appendChild(card);
+            });
+            startTimer();
+        }
+
+        function selectCard(card, food) {
+            if (selectedCard) selectedCard.classList.remove('selected');
+            selectedCard = card;
+            card.classList.add('selected');
+            currentCard = food;
+        }
+
+        function guess(type) {
+            if (!currentCard) return;
+            const card = selectedCard;
+            if (currentCard.type === type) {
+                score += 10;
+                card.classList.add('correct');
+                setTimeout(() => card.classList.remove('correct'), 500);
+                if (score % 50 === 0) levelUp();
+            } else {
+                score = Math.max(0, score - 5);
+                card.classList.add('wrong');
+                setTimeout(() => card.classList.remove('wrong'), 500);
+            }
+            updateScore();
+            setTimeout(() => {
+                card.style.display = 'none';
+                selectedCard = null;
+                currentCard = null;
+                if (document.querySelectorAll('.card:not([style*="none"])').length === 0) {
+                    winGame();
+                }
+            }, 1000);
+        }
+
+        function levelUp() {
+            level++;
+            time += 10;
+            document.getElementById('fact').textContent = facts[Math.floor(Math.random() * facts.length)];
+            initGame();
+        }
+
+        function winGame() {
+            clearInterval(timer);
+            createConfetti();
+            alert(`Selamat! Kamu menang level ${level} dengan skor ${score}!`);
+            resetGame();
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timer = setInterval(() => {
+                time--;
+                document.getElementById('time').textContent = time;
+                if (time <= 0) {
+                    clearInterval(timer);
+                    alert('Waktu habis! Skor akhir: ' + score);
+                    resetGame();
+                }
+            }, 1000);
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+        }
+
+        function resetGame() {
+            score = 0;
+            level = 1;
+            time = 30;
+            updateScore();
+            initGame();
+        }
+
+        function createConfetti() {
+            const confetti = document.getElementById('confetti');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 3 + 's';
+                confetti.appendChild(particle);
+            }
+            setTimeout(() => confetti.innerHTML = '', 3000);
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
